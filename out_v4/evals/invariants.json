@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "failed": [],
+  "metrics": {
+    "mapping_rows": 59368,
+    "unique_source_codes": 59368,
+    "master_canonicals": 49719,
+    "master_cluster_size_total": 59368,
+    "conservation_delta": 0,
+    "missing_master_canonicals": 0,
+    "cluster_size_mismatches": 0,
+    "duplicate_master_canonicals": 0,
+    "mixed_category_canonicals": 0,
+    "searchable_nonclinical_rows": 0,
+    "code_00270_present": true
+  }
+}

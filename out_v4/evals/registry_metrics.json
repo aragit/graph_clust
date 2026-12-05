@@ -1,0 +1,10 @@
+{
+  "mapping_rows": 59368,
+  "mapping_rows_with_registry_code": 8691,
+  "mapping_registry_match_pct": 14.64,
+  "mapping_registry_code_nonempty_pct": 14.64,
+  "master_concepts": 49719,
+  "master_concepts_with_registry_match": 1385,
+  "master_registry_match_pct": 2.79,
+  "master_registry_code_nonempty_pct": 2.79
+}

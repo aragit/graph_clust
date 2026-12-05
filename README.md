@@ -5,6 +5,7 @@ Deterministic EDA and L2 audit tooling for the Tamin insurer drug list and the I
 ## Layout
 
 - `src/drug_norm/` — importable package (loader, parser, scope, registry, audit, linking, EDA, group export).
+- `src/drug_eval/` — deterministic v4 evaluation gates and metrics.
 - `scripts/` — thin CLI entrypoints.
 - `tests/` — pytest suite and a tiny fixture.
 - `data/raw/` — note only; raw inputs stay in the repo root and are Git-ignored.
@@ -23,6 +24,55 @@ The IRC registry (`26.pdf`) is parsed once and cached at
 `master.csv`, `variant.csv`, `oos.csv`, and `report.md`. The re-seed uses the
 `26.pdf` registry name or a unique parsed registry signature only; Tamin
 `generic_code`/`gSrvCode` is never used as a registry lookup key.
+
+Prerequisites: Python 3.10+, the dependencies in `requirements.txt` (or
+`python -m pip install -e ".[test]"`), `tamin.csv.gz`, the read-only v3
+`drug_mapping.csv` / `out_of_scope_register.csv`, and `26.pdf` in the repo root.
+
+```bash
+# Accepted defaults
+python scripts/reseed_v4.py --out out_v4
+
+# Explicit inputs
+python scripts/reseed_v4.py --out /tmp/out_v4 \
+  --tamin tamin.csv.gz --registry 26.pdf \
+  --mapping out_v3_full/deliverable/drug_mapping.csv \
+  --oos out_v3_full/deliverable/out_of_scope_register.csv
+```
+
+The CLI writes `mapping.csv`, `master.csv`, `variant.csv`, `oos.csv`, and
+`report.md` under `--out`, prints conservation counts, and fails if conservation
+is not `59368` or any canonical has mixed categories. It never modifies the
+source CSVs. Tests: `pytest -q tests/test_pregraph_gates.py
+tests/test_reseed_invariants.py`.
+
+## v4 evaluation
+
+`scripts/evaluate_v4.py` reads the accepted `out_v4/` deliverables without
+modifying them and writes deterministic evaluation artifacts:
+
+```bash
+# Invariants, scope, and registry metrics only (default)
+python scripts/evaluate_v4.py --out out_v4 --eval-dir out_v4/evals
+
+# Optionally add the grouped pair review queue
+python scripts/evaluate_v4.py --out out_v4 --eval-dir out_v4/evals --pairs
+```
+
+Outputs are `invariants.json`, `SUMMARY.md`, `scope_metrics.json`, and
+`registry_metrics.json`. With `--pairs`, `pair_review_queue.csv` is also written
+using grouped normalized-name and registry-code candidates only, capped at 500
+review rows. Pair hard gates fail the command when one normalized name or one
+registry code spans multiple canonical IDs.
+
+## Identity assumptions
+
+- Full conservation is `59368` unique string source codes; Tamin
+  `generic_code` registry fallback remains disabled.
+- Identity uses the registry generic code only when matched by registry
+  name/signature; otherwise it uses `normalized_name` + `form_qualifiers`.
+- `26.pdf` is a read-only format reference for registry codes. Coverage fields
+  are copied for reporting only and are never used to derive identity.
 
 ## Install
 

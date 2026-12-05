@@ -316,14 +316,23 @@ def _old_mixed_category_canonicals(mapping):
     return set(grouped[grouped > 1].index)
 
 
-def build_reseed(input_dir=DEFAULT_INPUT_DIR, tamin_path=DEFAULT_TAMIN, out_dir=DEFAULT_OUT_DIR):
+def build_reseed(
+    input_dir=DEFAULT_INPUT_DIR,
+    tamin_path=DEFAULT_TAMIN,
+    out_dir=DEFAULT_OUT_DIR,
+    registry_path=None,
+    mapping_path=None,
+    oos_path=None,
+):
     input_dir = Path(input_dir)
     out_dir = Path(out_dir)
+    mapping_path = Path(mapping_path) if mapping_path else input_dir / "drug_mapping.csv"
+    oos_path = Path(oos_path) if oos_path else input_dir / "out_of_scope_register.csv"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    mapping = _read_csv(input_dir / "drug_mapping.csv")
-    oos = _read_csv(input_dir / "out_of_scope_register.csv")
-    index = load_registry_index()
+    mapping = _read_csv(mapping_path)
+    oos = _read_csv(oos_path)
+    index = load_registry_index(registry_path)
     signature_to_codes, code_to_signature = _registry_signature_maps(index)
     coverage = _load_tamin(tamin_path)
 
@@ -634,6 +643,8 @@ def build_reseed(input_dir=DEFAULT_INPUT_DIR, tamin_path=DEFAULT_TAMIN, out_dir=
         "variant": variant_out,
         "oos": oos_out,
         "report_path": out_dir / "report.md",
+        "input_mapping_rows": len(mapping),
+        "input_oos_rows": len(oos),
     }
 
 
