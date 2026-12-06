@@ -18,15 +18,23 @@ EXPECTED_CONSERVATION = 59368
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="out_v4", help="output directory")
-    parser.add_argument("--tamin", help="path to tamin.csv.gz")
+    parser.add_argument("--source", choices=["tamin", "sakhad"], default="tamin",
+                        help="data source (default: tamin)")
+    parser.add_argument("--input", help="path to input data (tamin.csv.gz or Sakhad-drugs.xlsx)")
     parser.add_argument("--registry", help="path to the 26.pdf registry")
     parser.add_argument("--mapping", help="path to drug_mapping.csv")
     parser.add_argument("--oos", help="path to out_of_scope_register.csv")
     args = parser.parse_args(argv)
 
+    if args.source == "sakhad":
+        raise SystemExit(
+            "Sakhad reseed not fully wired; adapter+config present; identity wiring next phase"
+        )
+
+    # --source tamin: existing behaviour unchanged
     kwargs = {"out_dir": Path(args.out)}
-    if args.tamin:
-        kwargs["tamin_path"] = Path(args.tamin)
+    if args.input:
+        kwargs["tamin_path"] = Path(args.input)
     if args.registry:
         kwargs["registry_path"] = Path(args.registry)
     if args.mapping:
