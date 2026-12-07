@@ -31,16 +31,21 @@ def _keyword_mask(names, keywords):
     return mask
 
 
-def build_scope_metrics(out_dir, eval_dir):
+def build_scope_metrics(out_dir, eval_dir, source=None):
     out_dir = Path(out_dir)
     eval_dir = Path(eval_dir)
     eval_dir.mkdir(parents=True, exist_ok=True)
 
     mapping = _read(out_dir / "mapping.csv")
+    if source is None:
+        source = "sakhad" if "drug_code" in mapping and "raw_name" in mapping else "tamin"
+    code_column = "drug_code" if source == "sakhad" else "tamin_wsSrvCode"
+    name_column = "raw_name" if source == "sakhad" else "raw_tamin_name"
+
     searchable = _truth(mapping["is_searchable"])
     category = mapping["category"].fillna("").astype(str).str.strip()
-    if "raw_tamin_name" in mapping:
-        name_upper = mapping["raw_tamin_name"].fillna("").astype(str).str.upper()
+    if name_column in mapping:
+        name_upper = mapping[name_column].fillna("").astype(str).str.upper()
     else:
         name_upper = pd.Series("", index=mapping.index, dtype=str)
 
@@ -55,6 +60,9 @@ def build_scope_metrics(out_dir, eval_dir):
     )
     hidden_cleaners = int(((category == "cleaning_product") & ~searchable).sum())
     hidden_beauty = int(((category == "cosmetic") & ~searchable).sum())
+    searchable_cosmetic = int(((category == "cosmetic") & searchable).sum())
+    searchable_supplement = int(((category == "supplement") & searchable).sum())
+    searchable_device = int(((category == "device") & searchable).sum())
 
     promoted_still_hidden = int(
         (
@@ -67,7 +75,14 @@ def build_scope_metrics(out_dir, eval_dir):
     brand_mask = _keyword_mask(name_upper, FABRIC_BRANDS)
     softener_brand_searchable = int((brand_mask & searchable).sum())
 
+    residual_codes = (
+        mapping.loc[brand_mask & searchable, code_column].tolist()
+        if code_column in mapping
+        else []
+    )
     result = {
+        "source": source,
+        "source_code_column": code_column,
         "mapping_rows": int(len(mapping)),
         "searchable_by_category": searchable_by_category,
         "cleaning_food_searchable": cleaning_food_searchable,
@@ -75,11 +90,16 @@ def build_scope_metrics(out_dir, eval_dir):
         "softener_brand_searchable_count": softener_brand_searchable,
         "fabric_softener_brand_searchable": softener_brand_searchable,
         "fabric_softener_brand_residual_searchable": softener_brand_searchable,
-        "fabric_softener_brand_searchable_codes": mapping.loc[
-            brand_mask & searchable, "tamin_wsSrvCode"
-        ].tolist(),
+        "fabric_softener_brand_searchable_codes": residual_codes,
         "hidden_cleaners": hidden_cleaners,
         "hidden_beauty_cosmetics": hidden_beauty,
+        "searchable_cosmetic": searchable_cosmetic,
+        "searchable_supplement": searchable_supplement,
+        "searchable_device": searchable_device,
+        "nonclinical_leakage_residuals": {
+            "cleaning_product_food": cleaning_food_searchable,
+            "cosmetic": searchable_cosmetic,
+        },
         "promoted_device_supplement_keywords_still_hidden": promoted_still_hidden,
     }
     (eval_dir / "scope_metrics.json").write_text(

@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 .cache/
 *.egg-info/
+
+# generated Sakhad deliverables (not committed)
+out_v4_sakhad/

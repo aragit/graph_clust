@@ -65,6 +65,39 @@ using grouped normalized-name and registry-code candidates only, capped at 500
 review rows. Pair hard gates fail the command when one normalized name or one
 registry code spans multiple canonical IDs.
 
+## Sakhad
+
+Sakhad runs through the same deterministic handoff stack with a different
+source contract: the billing code column is `drug_code`, the canonical prefix is
+`S4_` (`P4S_` for parent families), and the expected total is `30140`.
+Generated outputs live under `out_v4_sakhad/` and are git-ignored.
+
+```bash
+# Reseed Sakhad (writes mapping/master/variant/oos/report)
+python scripts/reseed_v4.py --source sakhad \
+  --input Sakhad-drugs.xlsx --out out_v4_sakhad
+
+# Evaluate (invariants, scope, registry, optional pair review queue)
+python scripts/evaluate_v4.py --source sakhad \
+  --out out_v4_sakhad --eval-dir out_v4_sakhad/evals --pairs
+# Equivalent thin wrapper:
+python scripts/evaluate_sakhad.py \
+  --out out_v4_sakhad --eval-dir out_v4_sakhad/evals --pairs
+
+# Deterministic pharmacist spot-check sample + README
+python scripts/build_pharmacist_spotcheck_sakhad.py --out out_v4_sakhad
+
+# Sakhad tests
+pytest -q tests/test_sakhad_reseed.py tests/test_adapters_sakhad.py \
+  tests/test_eval_sakhad.py
+```
+
+Sakhad identity is `parent_then_name`: rows sharing a non-self parent code, form
+qualifiers, and strength bucket share one canonical; self-parent/blank-parent
+rows use normalized name + form qualifiers + strength bucket. Coverage fields
+are display-only. Registry metrics are informational only for Sakhad. See
+`docs/APP_HANDOFF_SAKHAD.md` for app integration.
+
 ## Identity assumptions
 
 - Full conservation is `59368` unique string source codes; Tamin
