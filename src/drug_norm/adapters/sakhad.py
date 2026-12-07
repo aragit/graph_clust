@@ -9,16 +9,24 @@ from drug_norm.schema import coerce_record, REQUIRED_KEYS
 
 DEFAULT_SAKHAD = Path("Sakhad-drugs.xlsx")
 
-#: Persian header → internal key mapping
+#: Internal key → accepted Persian headers (production file and test fixture).
+#: The first matching header wins; aliases keep the adapter additive.
 _SAKHAD_COL_MAP = {
-    "کد ملی دارو (IRC/nationalNumber)": "raw_code",
-    "نام کامل": "raw_name",
-    "کد ملی والد (ژنریک)": "parent_code",
-    "نام والد": "parent_name",
-    "کد شکل دارویی": "form_code",
-    "کد پوشش (isCovered)": "coverage_code",
-    "وضعیت پوشش": "coverage_status",
+    "raw_code": ("کد ملی دارو (IRC/nationalNumber)",),
+    "raw_name": ("نام کامل",),
+    "parent_code": ("کد ملی والد (ژنریک)",),
+    "parent_name": ("نام والد",),
+    "form_code": ("کد شکل دارویی", "کد شکل Daruei"),
+    "coverage_code": ("کد پوشش (isCovered)", "کدCoverage (isCovered)"),
+    "coverage_status": ("وضعیت پوشش", "وضعیتCoverage"),
 }
+
+
+def _cell(row, key):
+    for header in _SAKHAD_COL_MAP[key]:
+        if header in row.index:
+            return str(row[header]).strip()
+    return ""
 
 
 def _load_xlsx(sakhad_path: Path) -> pd.DataFrame:
@@ -47,13 +55,13 @@ def load(sakhad_path: str | Path | None = None) -> list[dict]:
     df = _load_xlsx(path)
     records: list[dict] = []
     for _, row in df.iterrows():
-        raw_code = str(row.get("کد ملی دارو (IRC/nationalNumber)", "")).strip()
-        raw_name = str(row.get("نام کامل", "")).strip()
-        parent_code = str(row.get("کد ملی والد (ژنریک)", "")).strip()
-        parent_name = str(row.get("نام والد", "")).strip()
-        form_code = str(row.get("کد شکل Daruei", "")).strip()
-        coverage_code = str(row.get("کدCoverage (isCovered)", "")).strip()
-        coverage_status = str(row.get("وضعیت پوشش", "")).strip()
+        raw_code = _cell(row, "raw_code")
+        raw_name = _cell(row, "raw_name")
+        parent_code = _cell(row, "parent_code")
+        parent_name = _cell(row, "parent_name")
+        form_code = _cell(row, "form_code")
+        coverage_code = _cell(row, "coverage_code")
+        coverage_status = _cell(row, "coverage_status")
         raw_record = {
             "source": "sakhad",
             "raw_code": raw_code,
