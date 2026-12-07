@@ -11,12 +11,12 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from drug_eval.invariants import TOTAL_ROWS, evaluate_out_dir  # noqa: E402
+from drug_eval.invariants import SOURCE_CONFIG, evaluate_out_dir  # noqa: E402
 from drug_eval.registry_coverage import build_registry_metrics  # noqa: E402
 from drug_eval.scope_metrics import build_scope_metrics  # noqa: E402
 
 
-def _summary(inv, scope, registry, pair=None):
+def _summary(inv, scope, registry, pair=None, source="tamin"):
     metrics = inv["metrics"]
     by_category = ", ".join(
         f"{name}={count}" for name, count in scope["searchable_by_category"].items()
@@ -60,6 +60,11 @@ def _summary(inv, scope, registry, pair=None):
         f"{registry['master_concepts']} "
         f"({registry['master_registry_match_pct']}%)",
     ]
+    if source == "sakhad":
+        lines.append(
+            "- Note: registry metrics are informational only for Sakhad; "
+            "low registry coverage is not a hard failure."
+        )
     if pair is not None:
         lines += [
             "",
@@ -78,9 +83,19 @@ def _summary(inv, scope, registry, pair=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default="out_v4", help="read-only deliverable directory")
-    parser.add_argument("--eval-dir", default="out_eval", help="evaluation output directory")
-    parser.add_argument("--expected-total", type=int, default=TOTAL_ROWS)
+    parser.add_argument(
+        "--source", choices=["tamin", "sakhad"], default="tamin",
+        help="deliverable source (default: tamin)",
+    )
+    parser.add_argument(
+        "--out", default=None,
+        help="read-only deliverable directory (default: out_v4 or out_v4_sakhad)",
+    )
+    parser.add_argument(
+        "--eval-dir", default=None,
+        help="evaluation output directory (default: out_eval or out_v4_sakhad/evals)",
+    )
+    parser.add_argument("--expected-total", type=int, default=None)
     parser.add_argument(
         "--pairs",
         action="store_true",
@@ -88,21 +103,33 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
 
-    out_dir = Path(args.out)
-    eval_dir = Path(args.eval_dir)
+    source = args.source
+    config = SOURCE_CONFIG[source]
+    out_dir = Path(args.out) if args.out else Path(
+        "out_v4" if source == "tamin" else "out_v4_sakhad"
+    )
+    eval_dir = Path(args.eval_dir) if args.eval_dir else (
+        Path("out_eval") if source == "tamin" else out_dir / "evals"
+    )
+    expected_total = (
+        args.expected_total if args.expected_total is not None
+        else config["expected_total"]
+    )
     eval_dir.mkdir(parents=True, exist_ok=True)
 
-    invariants = evaluate_out_dir(out_dir, expected_total=args.expected_total)
-    scope = build_scope_metrics(out_dir, eval_dir)
-    registry = build_registry_metrics(out_dir, eval_dir)
+    invariants = evaluate_out_dir(
+        out_dir, expected_total=expected_total, source=source
+    )
+    scope = build_scope_metrics(out_dir, eval_dir, source=source)
+    registry = build_registry_metrics(out_dir, eval_dir, source=source)
 
     pair = None
     if args.pairs:
         from drug_eval.pair_audit import build_pair_audit
 
-        pair = build_pair_audit(out_dir, eval_dir)
+        pair = build_pair_audit(out_dir, eval_dir, source=source)
 
-    summary = _summary(invariants, scope, registry, pair=pair)
+    summary = _summary(invariants, scope, registry, pair=pair, source=source)
 
     (eval_dir / "invariants.json").write_text(
         json.dumps(invariants, indent=2), encoding="utf-8"

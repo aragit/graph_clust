@@ -18,10 +18,11 @@ def _pct(part, total):
     return round(100.0 * part / total, 2) if total else 0.0
 
 
-def build_registry_metrics(out_dir, eval_dir, registry_path=None):
+def build_registry_metrics(out_dir, eval_dir, registry_path=None, source="tamin"):
     out_dir = Path(out_dir)
     eval_dir = Path(eval_dir)
     eval_dir.mkdir(parents=True, exist_ok=True)
+    informational = source == "sakhad"
 
     mapping = _read(out_dir / "mapping.csv")
     master = _read(out_dir / "master.csv")
@@ -41,6 +42,9 @@ def build_registry_metrics(out_dir, eval_dir, registry_path=None):
     master_matched = int(_nonempty(master_codes).sum())
 
     result = {
+        "source": source,
+        "informational_only": informational,
+        "registry_metrics_applicable": not informational,
         "mapping_rows": mapping_total,
         "mapping_rows_with_registry_code": mapping_matched,
         "mapping_registry_match_pct": _pct(mapping_matched, mapping_total),
